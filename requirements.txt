@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+watchdog
+httpx
+networkx
+pyvis
+transformers
+torch
+SpeechRecognition
+PyAudio
+python-multipart
