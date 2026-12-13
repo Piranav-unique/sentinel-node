@@ -6,52 +6,103 @@ class SentinelKG:
     def __init__(self, output_path="logs/sentinel_graph.html"):
         self.output_path = output_path
         self.graph = nx.DiGraph()
-        # Ensure the directory for the output path exists
         os.makedirs(os.path.dirname(self.output_path), exist_ok=True)
         self._initialize_base_nodes()
 
     def _initialize_base_nodes(self):
         """Seed the graph with basic nodes for the presentation."""
-        self.graph.add_node("Sentinel-Node Agent", color="blue", size=30, label="Sentinel-Node Agent")
-        self.graph.add_node("Server Farm", color="green", size=25, label="Server Farm")
+        self.graph.add_node("Sentinel-Node Agent", color="#3b82f6", size=32, label="Sentinel-Node Agent")
+        self.graph.add_node("Server Farm", color="#10b981", size=28, label="Server Farm")
         self.graph.add_edge("Sentinel-Node Agent", "Server Farm", label="Monitoring")
 
     def add_incident(self, log_id, log_content, issue_type, fix_applied):
         """Adds a new incident trace to the Knowledge Graph."""
-        
-        # 1. Log Info Node
         log_label = f"Log: {log_id}"
-        self.graph.add_node(log_label, color="orange", label=log_label)
+        self.graph.add_node(log_label, color="#f59e0b", size=20, label=log_label, title=log_content)
         self.graph.add_edge("Server Farm", log_label, label="Emitted")
 
-        # 2. Issue Type Node (The 'What')
         issue_label = f"Issue: {issue_type}"
-        self.graph.add_node(issue_label, color="red", label=issue_label)
+        self.graph.add_node(issue_label, color="#ef4444", size=24, label=issue_label)
         self.graph.add_edge(log_label, issue_label, label="Classified As")
 
-        # 3. Remediation Node (The 'How')
         fix_label = f"Fix: {fix_applied}"
-        self.graph.add_node(fix_label, color="cyan", label=fix_label)
+        self.graph.add_node(fix_label, color="#06b6d4", size=22, label=fix_label)
         self.graph.add_edge(issue_label, fix_label, label="Triggered")
         
-        # Save the updated graph
         self.save_visualization()
 
     def save_visualization(self):
-        """Generates an interactive HTML graph for the user to view."""
-        net = Network(height="600px", width="100%", bgcolor="#222222", font_color="white", directed=True)
+        """Generates an interactive full-screen HTML graph for the user to view."""
+        net = Network(height="100vh", width="100%", bgcolor="#111827", font_color="#f3f4f6", directed=True)
         net.from_nx(self.graph)
-        net.toggle_physics(True)
+        
+        options = """{
+            "nodes": {
+                "font": {
+                    "size": 14,
+                    "color": "#ffffff",
+                    "strokeWidth": 2,
+                    "strokeColor": "#000000"
+                }
+            },
+            "edges": {
+                "font": {
+                    "size": 11,
+                    "color": "#9ca3af",
+                    "strokeWidth": 2,
+                    "strokeColor": "#111827"
+                },
+                "arrows": {"to": {"enabled": true, "scaleFactor": 1}},
+                "smooth": {"type": "continuous"}
+            },
+            "physics": {
+                "barnesHut": {
+                    "gravitationalConstant": -6000,
+                    "centralGravity": 0.25,
+                    "springLength": 160,
+                    "springConstant": 0.04,
+                    "damping": 0.09
+                },
+                "minVelocity": 0.75
+            },
+            "interaction": {
+                "hover": true,
+                "navigationButtons": true,
+                "keyboard": true
+            }
+        }"""
+        net.set_options(options)
+        
         try:
-            # We use notebook=False and cdn_resources='remote' to avoid 404 errors 
-            # for local JS libraries when serving via FastAPI.
             net.save_graph(self.output_path)
-            
-            # Patching the generated HTML to use CDN for the libraries
-            with open(self.output_path, 'r') as f:
+            with open(self.output_path, 'r', encoding='utf-8') as f:
                 html = f.read()
+                
+            custom_style = """
+            <style>
+                html, body {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    width: 100% !important;
+                    height: 100% !important;
+                    overflow: hidden !important;
+                    background-color: #111827 !important;
+                }
+                #mynetwork {
+                    width: 100vw !important;
+                    height: 100vh !important;
+                    border: none !important;
+                    position: absolute !important;
+                    top: 0 !important;
+                    left: 0 !important;
+                    background-color: #111827 !important;
+                }
+            </style>
+            """
             html = html.replace('lib/bindings/utils.js', 'https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js')
-            with open(self.output_path, 'w') as f:
+            html = html.replace('</head>', custom_style + '</head>')
+            
+            with open(self.output_path, 'w', encoding='utf-8') as f:
                 f.write(html)
                 
             print(f"[*] Knowledge Graph updated: {self.output_path}")
@@ -59,8 +110,9 @@ class SentinelKG:
             print(f"[!] Error saving graph: {e}")
 
 if __name__ == "__main__":
-    # Test simulation
-    kg = SentinelKG("logs/graph_test.html")
-    kg.add_incident("001", "Disk partition full", "Disk Failure", "Cleared /tmp")
-    kg.add_incident("002", "Unauthorised access", "Security Breach", "Restricted user access")
-    print("Test graph generated at logs/graph_test.html")
+    import sys
+    target = sys.argv[1] if len(sys.argv) > 1 else "/home/piran/sentinel-node/logs/sentinel_graph.html"
+    kg = SentinelKG(target)
+    kg.add_incident("194022", "Disk partition /home/piran is 99% full", "Disk Failure", "Cleared /tmp & expanded volume")
+    kg.add_incident("194026", "Unauthorized sudo execution detected", "Security Breach", "Restricted user & notified admin")
+    print("Graph generated successfully at", target)

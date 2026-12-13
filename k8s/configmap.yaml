@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-config
+data:
+  N8N_WEBHOOK_URL: "https://boozy-daisy-swerve.ngrok-free.dev/webhook-test/sentinel-test"
+  LOG_LEVEL: "info"

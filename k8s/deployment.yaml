@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinel-node
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sentinel-node
+  template:
+    metadata:
+      labels:
+        app: sentinel-node
+    spec:
+      containers:
+      - name: sentinel-node
+        image: sentinel-node:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+        env:
+        - name: N8N_WEBHOOK_URL
+          valueFrom:
+            configMapKeyRef:
+              name: sentinel-config
+              key: N8N_WEBHOOK_URL
+        volumeMounts:
+        - name: data-storage
+          mountPath: /app/logs
+      volumes:
+      - name: data-storage
+        persistentVolumeClaim:
+          claimName: sentinel-data-pvc

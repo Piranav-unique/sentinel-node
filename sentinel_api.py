@@ -33,7 +33,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG = {
     "LOG_DIR": os.getenv("SENTINEL_LOG_DIR", os.path.join(BASE_DIR, "logs")),
     "REMEDIATIONS_DIR": os.getenv("SENTINEL_REMEDIATIONS_DIR", os.path.join(BASE_DIR, "remediations")),
-    "N8N_WEBHOOK_URL": os.getenv("N8N_WEBHOOK_URL", "https://bianca-unslimmed-amada.ngrok-free.dev/webhook-test/sentinel-test"),
+    "N8N_WEBHOOK_URL": os.getenv("N8N_WEBHOOK_URL", "https://boozy-daisy-swerve.ngrok-free.dev/webhook-test/sentinel-test"),
 }
 
 def to_linux_path(win_path):
